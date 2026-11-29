@@ -4,6 +4,8 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 interface UseSwipeScoreOptions {
   /** True when the scoreboard container is CSS-rotated 90deg clockwise (portrait smartphone). */
   isRotated90: boolean;
+  /** Disables swipe detection (e.g., while a modal is open). */
+  disabled?: boolean;
   /** Minimum swipe travel distance in pixels along the local vertical axis. */
   threshold?: number;
   onSwipeUp: () => void;
@@ -18,6 +20,7 @@ interface SwipeStart {
 
 export function useSwipeScore({
   isRotated90,
+  disabled = false,
   threshold = 36,
   onSwipeUp,
   onSwipeDown,
@@ -25,8 +28,9 @@ export function useSwipeScore({
   const startRef = useRef<SwipeStart | null>(null);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('button')) return;
+    if (target?.closest('button, input, [role="dialog"]')) return;
 
     startRef.current = {
       x: event.clientX,

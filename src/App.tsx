@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ControlBar } from './components/ControlBar';
 import { ScorePanel } from './components/ScorePanel';
+import { TeamNameModal } from './components/TeamNameModal';
 import { usePortraitRotation } from './hooks/usePortraitRotation';
 import type { DeltaBadge, FlipTransition, TeamId } from './types/score';
+import {
+  MAX_SCORE,
+  MIN_SCORE,
+  clearStoredScores,
+  loadScores,
+  loadSwapped,
+  loadTeamNames,
+  normalizeTeamName,
+  saveScores,
+  saveSwapped,
+  saveTeamNames,
+} from './utils/storage';
 
-const MIN_SCORE = 0;
-const MAX_SCORE = 999;
 const DELTA_LIFETIME_MS = 680;
 const SHAKE_DURATION_MS = 300;
 
@@ -13,11 +24,15 @@ interface AppProps {
   initialScores?: Record<TeamId, number>;
 }
 
-export function App({ initialScores = { red: 0, blue: 0 } }: AppProps) {
+export function App({ initialScores }: AppProps) {
   const isPortraitPhone = usePortraitRotation();
 
-  const [scores, setScores] = useState<Record<TeamId, number>>(initialScores);
-  const [swapped, setSwapped] = useState(false);
+  const [teamNames, setTeamNames] = useState<Record<TeamId, string>>(() => loadTeamNames());
+  const [scores, setScores] = useState<Record<TeamId, number>>(
+    () => initialScores ?? loadScores()
+  );
+  const [swapped, setSwapped] = useState<boolean>(() => loadSwapped());
+  const [editingTeam, setEditingTeam] = useState<TeamId | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [transitions, setTransitions] = useState<Record<TeamId, FlipTransition | null>>({
     red: null,
@@ -50,8 +65,15 @@ export function App({ initialScores = { red: 0, blue: 0 } }: AppProps) {
     }
 
     const id = nextIdRef.current++;
+    const nextScores: Record<TeamId, number> = {
+      ...scoresRef.current,
+      [team]: next,
+    };
 
-    setScores((prev) => ({ ...prev, [team]: next }));
+    scoresRef.current = nextScores;
+    setScores(nextScores);
+    saveScores(nextScores);
+
     setTransitions((prev) => ({
       ...prev,
       [team]: {
@@ -74,20 +96,44 @@ export function App({ initialScores = { red: 0, blue: 0 } }: AppProps) {
     }, DELTA_LIFETIME_MS);
   }, []);
 
+  const handleSaveTeamName = useCallback((team: TeamId, rawName: string) => {
+    const normalized = normalizeTeamName(rawName, team);
+    setTeamNames((prev) => {
+      const next = { ...prev, [team]: normalized };
+      saveTeamNames(next);
+      return next;
+    });
+    setEditingTeam(null);
+  }, []);
+
   const handleReset = useCallback(() => {
-    setScores({ red: 0, blue: 0 });
+    const zeroScores: Record<TeamId, number> = { red: 0, blue: 0 };
+    scoresRef.current = zeroScores;
+    setScores(zeroScores);
+    clearStoredScores();
     setTransitions({ red: null, blue: null });
     setBadges({ red: [], blue: [] });
   }, []);
 
   const handleSwap = useCallback(() => {
-    setSwapped((prev) => !prev);
+    setSwapped((prev) => {
+      const next = !prev;
+      saveSwapped(next);
+      return next;
+    });
   }, []);
 
-  // Desktop keyboard shortcuts: W/S for Red, ArrowUp/ArrowDown for Blue
+  // Desktop keyboard shortcuts: W/S for Red, ArrowUp/ArrowDown for Blue (disabled while editing)
   useEffect(() => {
+    if (editingTeam !== null) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+
       if (event.key === 'w' || event.key === 'W') {
         updateScore('red', 1);
       } else if (event.key === 's' || event.key === 'S') {
@@ -103,7 +149,7 @@ export function App({ initialScores = { red: 0, blue: 0 } }: AppProps) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [updateScore]);
+  }, [editingTeam, updateScore]);
 
   const leftTeam: TeamId = swapped ? 'blue' : 'red';
   const rightTeam: TeamId = swapped ? 'red' : 'blue';
@@ -120,12 +166,15 @@ export function App({ initialScores = { red: 0, blue: 0 } }: AppProps) {
     >
       <ScorePanel
         team={leftTeam}
+        teamName={teamNames[leftTeam]}
         score={scores[leftTeam]}
         isRotated90={isPortraitPhone}
+        isEditing={editingTeam !== null}
         transition={transitions[leftTeam]}
         badges={badges[leftTeam]}
         isShaking={shaking[leftTeam]}
         hasInteracted={hasInteracted}
+        onEditName={() => setEditingTeam(leftTeam)}
         onIncrement={() => updateScore(leftTeam, 1)}
         onDecrement={() => updateScore(leftTeam, -1)}
       />
@@ -134,17 +183,29 @@ export function App({ initialScores = { red: 0, blue: 0 } }: AppProps) {
 
       <ScorePanel
         team={rightTeam}
+        teamName={teamNames[rightTeam]}
         score={scores[rightTeam]}
         isRotated90={isPortraitPhone}
+        isEditing={editingTeam !== null}
         transition={transitions[rightTeam]}
         badges={badges[rightTeam]}
         isShaking={shaking[rightTeam]}
         hasInteracted={hasInteracted}
+        onEditName={() => setEditingTeam(rightTeam)}
         onIncrement={() => updateScore(rightTeam, 1)}
         onDecrement={() => updateScore(rightTeam, -1)}
       />
 
       <ControlBar onSwap={handleSwap} onReset={handleReset} />
+
+      {editingTeam !== null && (
+        <TeamNameModal
+          team={editingTeam}
+          currentName={teamNames[editingTeam]}
+          onSave={handleSaveTeamName}
+          onCancel={() => setEditingTeam(null)}
+        />
+      )}
     </main>
   );
 }
