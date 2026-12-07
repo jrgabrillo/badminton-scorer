@@ -27,3 +27,8 @@ Scrum Master moves entries older than the current sprint to `archive/`.
 - Added `src/utils/voiceCommands.ts` (voice parser for Red/Blue/Home/Guest/custom names + Undo/Minus, manual-only Reset, TTS score confirmation), `src/hooks/useVoiceScoring.ts` (Web Speech API with deduplication/cooldown and modal pause), `src/hooks/useWatchMode.ts`, and `src/components/WatchScoreboard.tsx`.
 - Added `servingTeam` persistence (`src/utils/storage.ts`), RTDB sync (`src/services/remoteSync.ts` + `database.rules.json`), and pulsating big white circle (`serve-circle-core` + `serve-circle-ripple`) centered on the serving team in `ScorePanel.tsx` and `WatchScoreboard.tsx`.
 - Verified 17/17 unit tests (`npm test`) and clean production build (`npm run build`).
+
+## 2026-12-07 — 004 Screen Wake Lock (Keep Screen Awake)
+- Implemented Option B from `specs/004-screen-wake-lock/spec.md`: `src/hooks/useWakeLock.ts` acquires `navigator.wakeLock.request('screen')` automatically by default, re-acquires on `visibilitychange` and first user gesture, and releases cleanly on unmount or toggle.
+- Added `☀` Keep-Screen-Awake toggle button in `ControlBar.tsx` and `WatchScoreboard.tsx`.
+- Verified 18/18 unit tests (`npm test`) and clean production build (`npm run build`).

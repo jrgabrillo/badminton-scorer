@@ -6,6 +6,7 @@ import { TeamNameModal } from './components/TeamNameModal';
 import { WatchScoreboard } from './components/WatchScoreboard';
 import { usePortraitRotation } from './hooks/usePortraitRotation';
 import { useVoiceScoring } from './hooks/useVoiceScoring';
+import { useWakeLock } from './hooks/useWakeLock';
 import { useWatchMode } from './hooks/useWatchMode';
 import { isFirebaseConfigured } from './lib/firebase';
 import {
@@ -67,6 +68,8 @@ export function App({ initialScores, enableRemoteSync = true }: AppProps) {
 
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [ttsMuted, setTtsMuted] = useState(false);
+  const [keepAwake, setKeepAwake] = useState(true);
+  const wakeLock = useWakeLock(keepAwake);
 
   const [teamNames, setTeamNames] = useState<Record<TeamId, string>>(() => loadTeamNames());
   const [scores, setScores] = useState<Record<TeamId, number>>(
@@ -551,9 +554,12 @@ export function App({ initialScores, enableRemoteSync = true }: AppProps) {
           voiceSupported={voice.isSupported}
           voiceEnabled={voiceEnabled}
           voiceListening={voice.isListening}
+          wakeLockSupported={wakeLock.isSupported}
+          keepAwake={keepAwake}
           onIncrement={(team) => updateScore(team, 1)}
           onDecrement={(team) => updateScore(team, -1)}
           onToggleVoice={() => setVoiceEnabled((prev) => !prev)}
+          onToggleKeepAwake={() => setKeepAwake((prev) => !prev)}
           onOpenRemoteModal={() => {
             setRemoteModalTab('join');
             setRemoteModalOpen(true);
@@ -678,6 +684,9 @@ export function App({ initialScores, enableRemoteSync = true }: AppProps) {
         voiceEnabled={voiceEnabled}
         voiceListening={voice.isListening}
         ttsMuted={ttsMuted}
+        wakeLockSupported={wakeLock.isSupported}
+        keepAwake={keepAwake}
+        wakeLockActive={wakeLock.isActive}
         onSwap={handleSwap}
         onReset={handleReset}
         onToggleRemoteModal={() => {
@@ -686,6 +695,7 @@ export function App({ initialScores, enableRemoteSync = true }: AppProps) {
         }}
         onToggleVoice={() => setVoiceEnabled((prev) => !prev)}
         onToggleTtsMute={() => setTtsMuted((prev) => !prev)}
+        onToggleKeepAwake={() => setKeepAwake((prev) => !prev)}
       />
 
       {editingTeam !== null && (

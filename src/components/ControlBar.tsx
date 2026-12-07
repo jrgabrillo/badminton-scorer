@@ -10,11 +10,15 @@ interface ControlBarProps {
   voiceEnabled: boolean;
   voiceListening: boolean;
   ttsMuted: boolean;
+  wakeLockSupported: boolean;
+  keepAwake: boolean;
+  wakeLockActive: boolean;
   onSwap: () => void;
   onReset: () => void;
   onToggleRemoteModal: () => void;
   onToggleVoice: () => void;
   onToggleTtsMute: () => void;
+  onToggleKeepAwake: () => void;
 }
 
 export function ControlBar({
@@ -26,11 +30,15 @@ export function ControlBar({
   voiceEnabled,
   voiceListening,
   ttsMuted,
+  wakeLockSupported,
+  keepAwake,
+  wakeLockActive,
   onSwap,
   onReset,
   onToggleRemoteModal,
   onToggleVoice,
   onToggleTtsMute,
+  onToggleKeepAwake,
 }: ControlBarProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
 
@@ -152,6 +160,34 @@ export function ControlBar({
                   {ttsMuted ? '🔇' : '🔊'}
                 </button>
               )}
+            </>
+          )}
+          {wakeLockSupported && (
+            <>
+              <div className="w-[1px] h-4 bg-white/20" aria-hidden="true" />
+              <button
+                type="button"
+                data-testid="toggle-awake-button"
+                onClick={onToggleKeepAwake}
+                aria-pressed={keepAwake}
+                aria-label={
+                  keepAwake ? 'Disable keep screen awake' : 'Enable keep screen awake'
+                }
+                title={
+                  keepAwake
+                    ? wakeLockActive
+                      ? 'Screen awake (ON)'
+                      : 'Screen awake (pending interaction)'
+                    : 'Screen awake (OFF)'
+                }
+                className={`px-2 py-1 rounded-full text-xs font-semibold active:scale-95 transition cursor-pointer ${
+                  keepAwake
+                    ? 'bg-amber-400/25 text-amber-200 border border-amber-300/40'
+                    : 'text-white/55 hover:bg-white/15 hover:text-white/90'
+                }`}
+              >
+                ☀
+              </button>
             </>
           )}
         </>

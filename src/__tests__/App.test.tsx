@@ -458,4 +458,47 @@ describe('Badminton Scorer', () => {
 
     delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
   });
+
+  it('acquires Screen Wake Lock by default and toggles release/re-acquire via ☀ button', async () => {
+    mockMatchMedia(false);
+
+    const releaseMock = vi.fn().mockResolvedValue(undefined);
+    const requestMock = vi.fn().mockImplementation(async () => ({
+      released: false,
+      release: releaseMock,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      writable: true,
+      value: { request: requestMock },
+    });
+
+    render(<App enableRemoteSync={false} />);
+
+    await waitFor(() => {
+      expect(requestMock).toHaveBeenCalledWith('screen');
+    });
+
+    const awakeBtn = screen.getByTestId('toggle-awake-button');
+    expect(awakeBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Toggle OFF -> releases wake lock
+    fireEvent.click(awakeBtn);
+    await waitFor(() => {
+      expect(releaseMock).toHaveBeenCalled();
+    });
+    expect(awakeBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Toggle back ON -> re-acquires wake lock
+    fireEvent.click(awakeBtn);
+    await waitFor(() => {
+      expect(requestMock).toHaveBeenCalledTimes(2);
+    });
+    expect(awakeBtn).toHaveAttribute('aria-pressed', 'true');
+
+    delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
+  });
 });

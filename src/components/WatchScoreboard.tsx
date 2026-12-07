@@ -12,9 +12,12 @@ interface WatchScoreboardProps {
   voiceSupported: boolean;
   voiceEnabled: boolean;
   voiceListening: boolean;
+  wakeLockSupported: boolean;
+  keepAwake: boolean;
   onIncrement: (team: TeamId) => void;
   onDecrement: (team: TeamId) => void;
   onToggleVoice: () => void;
+  onToggleKeepAwake: () => void;
   onOpenRemoteModal: () => void;
 }
 
@@ -29,9 +32,12 @@ export function WatchScoreboard({
   voiceSupported,
   voiceEnabled,
   voiceListening,
+  wakeLockSupported,
+  keepAwake,
   onIncrement,
   onDecrement,
   onToggleVoice,
+  onToggleKeepAwake,
   onOpenRemoteModal,
 }: WatchScoreboardProps) {
   const leftTeam: TeamId = swapped ? 'blue' : 'red';
@@ -133,19 +139,35 @@ export function WatchScoreboard({
           <span>{mode === 'remote' && remoteCode ? remoteCode.slice(0, 4) : 'Pair'}</span>
         </button>
 
-        {voiceSupported && (
-          <button
-            type="button"
-            data-testid="toggle-voice-button"
-            onClick={onToggleVoice}
-            aria-pressed={voiceEnabled}
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer ${
-              voiceEnabled ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white/85'
-            }`}
-          >
-            {voiceListening ? '🎙 ON' : '🎙 Mic'}
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          {wakeLockSupported && (
+            <button
+              type="button"
+              data-testid="toggle-awake-button"
+              onClick={onToggleKeepAwake}
+              aria-pressed={keepAwake}
+              aria-label={keepAwake ? 'Disable keep screen awake' : 'Enable keep screen awake'}
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer ${
+                keepAwake ? 'bg-amber-400/25 text-amber-200' : 'bg-white/10 text-white/55'
+              }`}
+            >
+              ☀
+            </button>
+          )}
+          {voiceSupported && (
+            <button
+              type="button"
+              data-testid="toggle-voice-button"
+              onClick={onToggleVoice}
+              aria-pressed={voiceEnabled}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer ${
+                voiceEnabled ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white/85'
+              }`}
+            >
+              {voiceListening ? '🎙 ON' : '🎙 Mic'}
+            </button>
+          )}
+        </div>
       </div>
     </main>
   );
