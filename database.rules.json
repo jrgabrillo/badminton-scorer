@@ -1,0 +1,55 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "sessions": {
+      ".read": false,
+      ".write": false,
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-Z0-9]{8}$/)",
+        ".write": "auth != null && $code.matches(/^[A-Z0-9]{8}$/) && (!data.exists() || data.child('hostUid').val() == auth.uid)",
+        "hostUid": {
+          ".validate": "newData.isString() && (!data.exists() ? newData.val() == auth.uid : newData.val() == data.val())"
+        },
+        "remote": {
+          ".write": "auth != null && data.parent().exists() && (!data.exists() || data.child('uid').val() == auth.uid || data.parent().child('hostUid').val() == auth.uid)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'connectedAt']) && newData.child('uid').isString() && newData.child('uid').val() == auth.uid && newData.child('connectedAt').isNumber())"
+        },
+        "scores": {
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('remote/uid').val() == auth.uid)",
+          "red": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && newData.val() % 1 == 0"
+          },
+          "blue": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && newData.val() % 1 == 0"
+          }
+        },
+        "teamNames": {
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('remote/uid').val() == auth.uid)",
+          "red": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+          },
+          "blue": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+          }
+        },
+        "swapped": {
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('remote/uid').val() == auth.uid)",
+          ".validate": "newData.isBoolean()"
+        },
+        "servingTeam": {
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('remote/uid').val() == auth.uid)",
+          ".validate": "!newData.exists() || newData.val() == 'red' || newData.val() == 'blue'"
+        },
+        "lastAction": {
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('remote/uid').val() == auth.uid)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'actorUid', 'type']) && newData.child('actorUid').val() == auth.uid)"
+        },
+        "updatedAt": {
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('remote/uid').val() == auth.uid)",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}

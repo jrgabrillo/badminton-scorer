@@ -7,6 +7,7 @@ interface ScorePanelProps {
   team: TeamId;
   teamName: string;
   score: number;
+  isServing: boolean;
   isRotated90: boolean;
   isEditing: boolean;
   transition: FlipTransition | null;
@@ -27,6 +28,7 @@ export function ScorePanel({
   team,
   teamName,
   score,
+  isServing,
   isRotated90,
   isEditing,
   transition,
@@ -87,6 +89,18 @@ export function ScorePanel({
         transition={transition}
         isShaking={isShaking}
       />
+
+      {/* Pulsating Big White Circle at Center When This Team Serves */}
+      {isServing && (
+        <div
+          data-testid={`serve-circle-${team}`}
+          aria-label={`${teamName} is serving`}
+          className="absolute inset-0 pointer-events-none z-20 overflow-hidden"
+        >
+          <div className="serve-circle-ripple" />
+          <div className="serve-circle-core" />
+        </div>
+      )}
 
       {/* Animated +1 / -1 Feedback */}
       <FloatingDelta badges={badges} />

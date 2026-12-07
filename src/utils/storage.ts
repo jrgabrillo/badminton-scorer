@@ -1,4 +1,5 @@
 import type { TeamId } from '../types/score';
+import { generateSessionCode, isValidSessionCode } from './sessionCode';
 
 export const MIN_SCORE = 0;
 export const MAX_SCORE = 999;
@@ -13,6 +14,8 @@ export const STORAGE_KEYS = {
   teamNames: 'badminton-scorer:team-names',
   scores: 'badminton-scorer:scores',
   swapped: 'badminton-scorer:swapped',
+  servingTeam: 'badminton-scorer:serving-team',
+  hostSessionCode: 'badminton-scorer:host-session-code',
 } as const;
 
 function safeGetItem(key: string): string | null {
@@ -116,4 +119,35 @@ export function loadSwapped(): boolean {
 
 export function saveSwapped(swapped: boolean): void {
   safeSetItem(STORAGE_KEYS.swapped, JSON.stringify(swapped));
+}
+
+export function loadOrCreateHostSessionCode(): string {
+  const existing = safeGetItem(STORAGE_KEYS.hostSessionCode);
+  if (existing && isValidSessionCode(existing)) {
+    return existing;
+  }
+  const fresh = generateSessionCode();
+  safeSetItem(STORAGE_KEYS.hostSessionCode, fresh);
+  return fresh;
+}
+
+export function saveHostSessionCode(code: string): void {
+  safeSetItem(STORAGE_KEYS.hostSessionCode, code);
+}
+
+export function loadServingTeam(): TeamId | null {
+  const raw = safeGetItem(STORAGE_KEYS.servingTeam);
+  return raw === 'red' || raw === 'blue' ? raw : null;
+}
+
+export function saveServingTeam(team: TeamId | null): void {
+  if (team === null) {
+    safeRemoveItem(STORAGE_KEYS.servingTeam);
+  } else {
+    safeSetItem(STORAGE_KEYS.servingTeam, team);
+  }
+}
+
+export function clearStoredServingTeam(): void {
+  safeRemoveItem(STORAGE_KEYS.servingTeam);
 }

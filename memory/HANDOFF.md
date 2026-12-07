@@ -15,3 +15,15 @@ Scrum Master moves entries older than the current sprint to `archive/`.
 - Added `src/components/TeamNameModal.tsx` (rendered inside `<main>` so it rotates cleanly on portrait phones; trims/caps at 20 chars; reverts to `HOME`/`GUEST` if empty; suppresses swipe & keyboard scoring while open).
 - Updated `ScorePanel.tsx`, `useSwipeScore.ts`, and `App.tsx` with clickable `HOME`/`GUEST` labels and odd/even serve-side badge (`◀ LEFT SERVE` / `RIGHT SERVE ▶`).
 - Verified 8/8 unit tests (`npm test`) and clean production build (`npm run build`).
+
+## 2026-12-01 — 002 Remote Device Score Control (Firebase Realtime Database)
+- Implemented Spec-Kit feature `002-remote-device-sync` using Firebase Realtime Database (`sc0re-c0unter-default-rtdb`) + Anonymous Auth + `qrcode`.
+- Added `database.rules.json` (default deny, no session listing, immutable `hostUid`, atomic single-remote slot enforcement, strict `0–999` score & `1–20` team name validation) and wired into `firebase.json`.
+- Added `src/lib/firebase.ts`, `src/utils/sessionCode.ts`, `src/services/remoteSync.ts`, and `src/components/RemoteModal.tsx`; updated `ControlBar.tsx` and `App.tsx` for toggleable QR modal, bidirectional control, full remote control, and single-remote atomic lock with `onDisconnect()` cleanup.
+- Verified 12/12 unit tests (`npm test`) and clean production build (`npm run build`).
+
+## 2026-12-07 — 003 Smartwatch Compact UI, Hands-Free Voice Scoring & Pulsating Serve Circle
+- Implemented Option B from `specs/003-smartwatch-voice-scoring/spec.md` plus pulsating white serve circle on the scoring team.
+- Added `src/utils/voiceCommands.ts` (voice parser for Red/Blue/Home/Guest/custom names + Undo/Minus, manual-only Reset, TTS score confirmation), `src/hooks/useVoiceScoring.ts` (Web Speech API with deduplication/cooldown and modal pause), `src/hooks/useWatchMode.ts`, and `src/components/WatchScoreboard.tsx`.
+- Added `servingTeam` persistence (`src/utils/storage.ts`), RTDB sync (`src/services/remoteSync.ts` + `database.rules.json`), and pulsating big white circle (`serve-circle-core` + `serve-circle-ripple`) centered on the serving team in `ScorePanel.tsx` and `WatchScoreboard.tsx`.
+- Verified 17/17 unit tests (`npm test`) and clean production build (`npm run build`).
